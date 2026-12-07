@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>劏房逃脫戰：逃出黑房與無約困局</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #0f1218;
+    --bg-panel: #181d27;
+    --bg-card: #212836;
+    --accent-amber: #f59e0b;
+    --accent-teal: #14b8a6;
+    --accent-red: #ef4444;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 場景視覺與氛圍特效 */
+  .scene-viewport {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #334155;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    min-height: 390px;
+    transition: filter 0.35s ease;
+  }
+
+  .scene-lights-off {
+    filter: brightness(0.22) contrast(1.2);
+  }
+
+  /* 互動熱點脈衝效果 */
+  @keyframes hotspotPulse {
+    0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); transform: scale(1); }
+    70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); transform: scale(1.04); }
+    100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); transform: scale(1); }
+  }
+
+  .hotspot-btn {
+    animation: hotspotPulse 2.4s infinite;
+    transition: all 0.18s ease;
+  }
+  .hotspot-btn:hover {
+    transform: scale(1.08);
+    z-index: 25;
+  }
+  .hotspot-done {
+    animation: none;
+    border-color: #14b8a6 !important;
+    background-color: rgba(15, 118, 110, 0.85) !important;
+  }
+
+  /* 業主拍門畫面震動與紅光警報 */
+  @keyframes knockShake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-6px, 3px); }
+    30% { transform: translate(6px, -3px); }
+    45% { transform: translate(-5px, -2px); }
+    60% { transform: translate(5px, 2px); }
+    75% { transform: translate(-3px, 1px); }
+  }
+
+  .screen-knocking {
+    animation: knockShake 0.45s ease-in-out infinite;
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 35px rgba(239, 68, 68, 0.65) !important;
+  }
+
+  /* 心理安定度進度條 */
+  .stability-fill {
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+  }
+
+  /* 按鈕質感 */
+  .btn-game {
+    transition: all 0.14s ease;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+  }
+  .btn-game:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+  .btn-game:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* 自訂捲軸 */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #131720; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #475569; }
+</style>
+</head>
+<body class="flex flex-col">
+
+  <!-- 頂部狀態與工具列 -->
+  <header class="bg-slate-900/95 border-b border-slate-700 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl">🔦</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-black text-amber-400 tracking-wide">劏房逃脫戰：逃出黑房與無約困局</h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-900/80 text-teal-300 border border-teal-600/50">
+              社工倡議解謎密室
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden md:block">收集「居住事實證明」與維權證物，突破包租公封鎖，爭取「先安置、後執法」</p>
+        </div>
+      </div>
+
+      <!-- 狀態數值與快捷功能 -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- 心理安定度 -->
+        <div id="hudStabilityBox" class="hidden bg-slate-800 border border-slate-600 px-2.5 py-1 rounded-xl flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-300">💓 心理安定度</span>
+          <div class="w-16 sm:w-24 h-2.5 bg-slate-700 rounded-full overflow-hidden">
+            <div id="stabilityBar" class="stability-fill h-full bg-teal-500" style="width: 100%;"></div>
+          </div>
+          <span id="stabilityText" class="text-xs font-black text-teal-400">100%</span>
+        </div>
+
+        <!-- 證物進度 -->
+        <div id="hudEvidenceBox" class="hidden bg-slate-800 border border-slate-600 px-2.5 py-1 rounded-xl text-xs font-black text-amber-300">
+          🎒 關鍵證物：<span id="evidenceCountText">0</span> / 6
+        </div>
+
+        <button onclick="openHintModal()" class="btn-game bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+          <span>💡</span>
+          <span>社工錦囊提示</span>
+        </button>
+        <button onclick="openPolicyInfoModal()" class="btn-game bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+          <span>📖</span>
+          <span class="hidden sm:inline">條例與研究實證</span>
+        </button>
+        <button id="soundBtn" onclick="toggleSound()" class="btn-game bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-2 py-1.5 rounded-xl" title="切換音效">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域浮動提示條 -->
+  <div id="toastBar" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-amber-300 border-2 border-amber-400 px-4 py-2 rounded-2xl shadow-2xl text-xs sm:text-sm font-black flex items-center gap-2 max-w-[92vw]">
+    <span id="toastIcon">🔍</span>
+    <span id="toastMsg">提示訊息</span>
+  </div>
+
+  <!-- 主畫面容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
+
+    <!-- =====================================================================
+         1. 開場故事背景與說明畫面
+         ===================================================================== -->
+    <section id="introScreen" class="max-w-4xl mx-auto bg-slate-900/90 border border-slate-700 rounded-3xl p-5 sm:p-8 shadow-2xl my-2">
+      <div class="inline-flex items-center gap-2 bg-red-950/80 border border-red-700/60 text-red-300 text-xs font-black px-3 py-1 rounded-full mb-3">
+        <span>🚨</span> 深水埗舊唐樓・48 呎「無窗黑房」緊急迫遷夜
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-black text-white mb-3 leading-snug">
+        「下星期五前唔交鎖匙，我就搵人 cut 你水電！」
+      </h2>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/70 p-4 sm:p-5 rounded-2xl border border-slate-700">
+        <p>
+          你是一名與小三女兒同住的基層住戶。過去三年，你一直租住深水埗一間不足 <strong>4.5 平方米（約 48 平方呎）</strong> 的「廚廁合一」無窗劏房。當年業主<strong>「包租公陳生」</strong>為逃避報稅及租務管制，只肯口頭收現金、拒絕簽署書面租約。
+        </p>
+        <p>
+          隨着《簡樸房條例》推行，包租公聲稱要改裝單位，突然下達一星期迫遷令，更威脅要扣起按金及追收每度電 $1.9 的天價電費！但當你想申請過渡性房屋與區域服務隊協助時，卻發現自己<strong>「無約在身」</strong>、缺乏居住事實證明……
+        </p>
+        <p class="text-amber-300 font-bold">
+          🎯 你的逃脫任務：在「包租公陳生」巡邏拍門的壓力下，搜遍劏房四個角落破解機關，集齊 6 件關鍵「居住事實與維權證物」，在鐵閘大門正面擊退包租公的無理刁難，安全帶著女兒前往社工支援站！
+        </p>
+      </div>
+
+      <!-- 四大場景與玩法預覽 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6 text-xs">
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xl mb-1">🛏️</div>
+          <div class="font-black text-amber-400 mb-1">1. 狹窄睡眠儲物區</div>
+          <p class="text-slate-400">搜查碌架床底密碼鐵盒、量度牆身滲水與不足 8㎡ 面積、檢視女兒原區書包。</p>
+        </div>
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xl mb-1">🚽</div>
+          <div class="font-black text-teal-400 mb-1">2. 「廚廁合一」高危角</div>
+          <p class="text-slate-400">檢查緊貼馬桶的電磁爐、破解天花板違規分錶箱密碼、於洗手盆底櫃尋找工具。</p>
+        </div>
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xl mb-1">🚪</div>
+          <div class="font-black text-red-400 mb-1">3. 無窗黑房與防煙門</div>
+          <p class="text-slate-400">檢視被木板封死的假窗通風井，並於最終集齊 6 件證物後開啟鐵閘迎接 Boss 戰。</p>
+        </div>
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xl mb-1">📮</div>
+          <div class="font-black text-purple-400 mb-1">4. 門外生鏽信箱</div>
+          <p class="text-slate-400">利用尋獲的工具撬開被鎖死的信箱，取得關鍵迫遷通知書與加租 40% 證據。</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button onclick="openPolicyInfoModal()" class="w-full sm:w-auto px-5 py-3 rounded-2xl border border-slate-500 text-slate-200 font-bold text-sm hover:bg-slate-800 transition">
+          📖 先了解《簡樸房條例》與無約困局
+        </button>
+        <button onclick="startEscapeGame()" class="btn-game w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base flex items-center justify-center gap-2">
+          <span>🔦</span>
+          <span>開始搜證逃脫</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         2. 密室探索主畫面
+         ===================================================================== -->
+    <section id="gameScreen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- 左側：場景探索視窗 (佔 8 欄) -->
+      <div class="lg:col-span-8 flex flex-col gap-3">
+
+        <!-- 四區角落切換分頁列 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="roomTabsContainer">
+          <!-- 動態生成 4 個場景按鈕 -->
+        </div>
+
+        <!-- 擬真 SVG + DOM 互動場景畫布 -->
+        <div id="sceneViewport" class="scene-viewport bg-slate-900">
+          <!-- 動態渲染當前角落 SVG 插畫背景與互動熱點 -->
+          <div id="sceneCanvasContent" class="w-full h-full"></div>
+
+          <!-- 熄燈躲避遮罩提示 -->
+          <div id="lightsOffOverlay" class="hidden absolute inset-0 bg-black/75 flex flex-col items-center justify-center z-30 p-4 text-center">
+            <span class="text-4xl mb-2 animate-pulse">🤫</span>
+            <h3 class="text-lg font-black text-amber-300 mb-1">已熄燈屏息躲避中...</h3>
+            <p class="text-xs text-slate-300 max-w-md mb-4">門外傳來包租公陳生沉重的皮鞋聲與咒罵聲。確認他走遠後再重新開燈繼續搜證！</p>
+            <button onclick="toggleRoomLights(false)" class="btn-game bg-amber-500 text-slate-950 font-black text-xs px-4 py-2 rounded-xl">
+              💡 確認安全，重新開燈
+            </button>
+          </div>
+
+          <!-- 業主突發拍門巡邏警報覆蓋層 -->
+          <div id="landlordPatrolOverlay" class="hidden absolute inset-0 bg-red-950/90 backdrop-blur-xs flex flex-col items-center justify-center z-40 p-4 sm:p-6 text-center">
+            <div class="max-w-md w-full bg-slate-900 border-2 border-red-500 rounded-3xl p-5 shadow-2xl">
+              <div class="flex items-center justify-center gap-2 text-red-400 font-black text-xs uppercase tracking-widest mb-1">
+                <span>🚨</span> 突發危機：包租公巡邏拍門！
+              </div>
+              <div class="text-4xl my-2">😤👊🚪</div>
+              <h3 class="text-lg sm:text-xl font-black text-white mb-2">「砰！砰！砰！入面係咪有人？開門傾下加租同收樓！」</h3>
+              <p id="patrolTimerText" class="text-xs sm:text-sm text-amber-300 font-bold mb-4">
+                包租公正在鐵閘外大力拍門！請在 <span id="patrolCountdown" class="text-lg text-red-400 font-black">8</span> 秒內作出應對：
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="handlePatrolChoice('hide')" class="btn-game bg-slate-800 hover:bg-slate-700 border border-amber-400 text-amber-300 font-black text-xs sm:text-sm py-3 px-3 rounded-2xl flex flex-col items-center gap-1">
+                  <span>💡 立即熄燈屏息躲避</span>
+                  <span class="text-[10px] font-normal text-slate-400">避免正面衝突（安穩無損）</span>
+                </button>
+                <button onclick="handlePatrolChoice('calm')" class="btn-game bg-teal-700 hover:bg-teal-600 text-white font-black text-xs sm:text-sm py-3 px-3 rounded-2xl flex flex-col items-center gap-1">
+                  <span>📱 隔閘冷靜錄音應對</span>
+                  <span class="text-[10px] font-normal text-teal-100">表明正聯絡社工（小幅扣安定）</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部環境解說與控制列 -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <span class="font-black text-amber-400" id="currentRoomTitle">【區域一】狹窄睡眠與儲物區：</span>
+            <span id="currentRoomDesc">點擊畫面中閃爍的黃色標記，檢查物件、量度空間並尋找逃脫證物。</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+            <button onclick="toggleRoomLights()" class="btn-game bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs px-3 py-2 rounded-xl">
+              💡 切換房間燈光
+            </button>
+            <button onclick="triggerBossDoorCheck()" class="btn-game bg-red-600 hover:bg-red-500 text-white font-black text-xs px-3.5 py-2 rounded-xl flex items-center gap-1">
+              <span>🚪</span>
+              <span>前往大門交涉</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：證物物品欄與工具箱 (佔 4 欄) -->
+      <div class="lg:col-span-4 flex flex-col gap-3">
+
+        <!-- 關鍵逃脫證物清單 (6件) -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-black text-amber-400 text-sm flex items-center gap-1.5">
+              <span>🗂️</span> 居住事實與維權證物（集齊 6 件逃脫）
+            </h3>
+          </div>
+          <div id="evidenceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+            <!-- 動態生成 6 件證物欄位 -->
+          </div>
+        </div>
+
+        <!-- 隨身工具欄 (螺絲批、捲尺、手電筒) -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3.5">
+          <h4 class="font-black text-teal-400 text-xs sm:text-sm mb-2 flex items-center gap-1.5">
+            <span>🧰</span> 隨身搜證工具欄
+          </h4>
+          <div id="toolsGrid" class="grid grid-cols-3 gap-2 text-center">
+            <!-- 動態生成工具狀態 -->
+          </div>
+        </div>
+
+        <!-- 現場社工筆記日誌 -->
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3.5">
+          <h4 class="font-black text-slate-300 text-xs mb-1.5">📝 搜證與處境紀錄</h4>
+          <div id="escapeLogBox" class="h-28 overflow-y-auto text-[11px] text-slate-400 space-y-1 pr-1">
+            <div>🔦 你打開手機電筒，開始在這間 48 呎無窗劏房內搜集居住證明...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. 最終 Big Boss 對決畫面：鐵閘前的包租公陳生
+         ===================================================================== -->
+    <section id="bossScreen" class="hidden max-w-4xl mx-auto bg-slate-900 border-2 border-red-500/80 rounded-3xl p-5 sm:p-8 shadow-2xl my-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="bg-red-600 text-white text-xs font-black px-2.5 py-1 rounded-full">FINAL BOSS 鐵閘對決</span>
+          <h2 class="text-lg sm:text-2xl font-black text-white">包租公陳生：「無約無據，即刻執包袱走！」</h2>
+        </div>
+        <div class="text-xs font-black text-amber-400">
+          交涉回合：<span id="bossRoundBadge">1</span> / 3
+        </div>
+      </div>
+
+      <!-- Boss 對話與施壓區 -->
+      <div class="bg-red-950/40 border border-red-700/60 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row items-start gap-4">
+        <div class="w-16 h-16 rounded-2xl bg-red-900/70 border border-red-500 flex items-center justify-center text-4xl shrink-0">
+          🤵💢
+        </div>
+        <div>
+          <div class="text-xs font-black text-red-400 mb-1">包租公陳生（惡言威嚇）：</div>
+          <p id="bossDialogueText" class="text-sm sm:text-base font-bold text-white leading-relaxed">
+            「話明口頭租約，你連一張正式租單都無！我話你係非法霸佔就係霸佔，邊有社工同過渡屋會信你住咗三年？」
+          </p>
+        </div>
+      </div>
+
+      <!-- 選擇對應證物反駁 -->
+      <div class="mb-4">
+        <div class="text-xs sm:text-sm font-black text-teal-400 mb-2.5">
+          🛡️ 請從你的證物袋中，點選「最有力反駁這項刁難」的證物組合：
+        </div>
+        <div id="bossChoicesContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 動態生成選項 -->
+        </div>
+      </div>
+
+      <!-- Boss 回合解析回饋 -->
+      <div id="bossFeedbackPanel" class="hidden bg-slate-800 border border-teal-500 rounded-2xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4. 逃脫成功與社工倡議結算畫面
+         ===================================================================== -->
+    <section id="victoryScreen" class="hidden max-w-4xl mx-auto bg-slate-900 border-2 border-teal-500 rounded-3xl p-5 sm:p-8 shadow-2xl my-2">
+      <div class="text-center mb-6">
+        <span class="inline-block bg-teal-900/80 text-teal-300 border border-teal-500 font-black text-xs px-3 py-1 rounded-full mb-2">
+          🎉 成功突圍・抵達區域服務隊社工支援站
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">你成功帶著女兒逃出黑房困局！</h2>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          憑著你冷靜搜集的 6 項居住事實與維權證物，區域服務隊社工已為你出具「居住事實評估證明」，正式協助轉介市區過渡性房屋及向估價署舉報業主違規濫收電費！
+        </p>
+      </div>
+
+      <!-- 成績指標 -->
+      <div class="grid grid-cols-3 gap-3 mb-6 text-center">
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xs text-slate-400 mb-1">剩餘心理安定度</div>
+          <div id="finalStabilityVal" class="text-xl sm:text-2xl font-black text-teal-400">100%</div>
+        </div>
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xs text-slate-400 mb-1">搜集維權證物</div>
+          <div class="text-xl sm:text-2xl font-black text-amber-400">6 / 6 件</div>
+        </div>
+        <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+          <div class="text-xs text-slate-400 mb-1">逃脫評估等級</div>
+          <div id="finalRankVal" class="text-xl sm:text-2xl font-black text-emerald-400">S 級維權先鋒</div>
+        </div>
+      </div>
+
+      <!-- 社工倡議反思總結（結合《劏房支援連線》實證） -->
+      <div class="bg-slate-800/80 border border-amber-500/40 rounded-2xl p-4 sm:p-6 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-black text-amber-400 text-base sm:text-lg flex items-center gap-2">
+            <span>📣</span> 密室之外的現實：為何基層不應靠「自己做偵探」才能安居？
+          </h3>
+          <button onclick="copyCaseAdvocacyReport()" class="btn-game bg-teal-600 hover:bg-teal-500 text-white font-black text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+            <span>📋</span>
+            <span>複製《劏房個案與倡議實錄》</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+            <div class="font-black text-amber-300 mb-1">1. 近三成「無約在身」不應成為安置門檻</div>
+            <p>《劏房支援連線》調查發現近三成受訪住戶無書面租約或水電單。現實中許多長者與基層未必懂得保存轉帳或手寫收據，政府應全面容許社工／NGO 透過家訪證明居住事實。</p>
+          </div>
+          <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+            <div class="font-black text-teal-300 mb-1">2. 「先安置、後執法」與搬遷按金津貼</div>
+            <p>包租公藉改裝名義下逐客令，基層需一次過籌措「兩按一上」及搬運費。唯有確立「先安置、後執法」並發放實報實銷搬遷津貼，才能避免住戶被迫流入無窗工廈。</p>
+          </div>
+          <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+            <div class="font-black text-red-300 mb-1">3. 規管「起始租金」上限遏止暴加 40%</div>
+            <p>現行租管僅規管續租加幅上限 10%，卻放任改裝後的「簡樸房」起始租金暴升 20%–40%。必須設立起始租金上限，防止改善居住環境變相逼走原區住戶。</p>
+          </div>
+          <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+            <div class="font-black text-purple-300 mb-1">4. 政府市區「買位」保住原區上學網絡</div>
+            <p>如劇中女兒就讀原區小學，偏遠過渡屋會切斷支援網。民間促請政府在市區包租／買位合規簡樸房再廉價分租，並放寬過渡屋丙類名額。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button onclick="openPolicyInfoModal()" class="px-5 py-3 rounded-2xl border border-slate-500 text-slate-200 font-bold text-sm hover:bg-slate-800 transition">
+          📖 重溫《簡樸房條例》八大標準
+        </button>
+        <button onclick="restartEscapeGame()" class="btn-game px-7 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm sm:text-base">
+          🔄 再玩一次密室逃脫
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       互動謎題與物件檢視彈出視窗
+       ===================================================================== -->
+  <div id="puzzleModal" class="fixed inset-0 bg-black/80 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="bg-slate-800 px-5 py-3.5 border-b border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="pModalIcon" class="text-2xl">🔍</span>
+          <div>
+            <span id="pModalTag" class="text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">現場搜證</span>
+            <h3 id="pModalTitle" class="font-black text-base sm:text-lg text-white mt-0.5">物件名稱</h3>
+          </div>
+        </div>
+        <button onclick="closePuzzleModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5 max-h-[82vh] overflow-y-auto text-xs sm:text-sm">
+        <p id="pModalDesc" class="text-slate-200 leading-relaxed"></p>
+
+        <!-- 密碼鎖輸入介面 (用於床底鐵盒 & 分錶箱) -->
+        <div id="pModalCodeBox" class="hidden bg-slate-800 p-4 rounded-2xl border border-amber-500/50 space-y-2.5">
+          <div id="pModalCodeHint" class="text-xs font-bold text-amber-300"></div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="pModalCodeInput" inputmode="numeric" maxlength="4" placeholder="輸入數字密碼" class="flex-1 bg-slate-950 border-2 border-slate-600 focus:border-amber-400 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-[0.35em] text-white outline-none">
+            <button id="pModalCodeSubmitBtn" class="btn-game bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm">
+              解鎖
+            </button>
+          </div>
+          <div id="pModalCodeError" class="hidden text-xs font-bold text-red-400"></div>
+        </div>
+
+        <!-- 社工倡議背景知識框 -->
+        <div id="pModalPolicyBox" class="bg-teal-950/60 border border-teal-600/50 rounded-2xl p-3.5 text-xs text-teal-100 leading-relaxed">
+          <div class="font-black text-teal-300 mb-1 flex items-center gap-1">
+            <span>📊</span> 現實處境與《簡樸房條例》對照
+          </div>
+          <p id="pModalPolicyText"></p>
+        </div>
+
+        <div id="pModalActions" class="flex justify-end gap-2 pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       社工錦囊提示 Modal
+       ===================================================================== -->
+  <div id="hintModal" class="fixed inset-0 bg-black/80 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-black text-lg text-amber-400 flex items-center gap-2">
+          <span>💡</span> 區域服務隊社工錦囊提示
+        </h3>
+        <button onclick="closeModalById('hintModal')" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="hintContentBox" class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-800 p-4 rounded-2xl border border-slate-700 mb-4 space-y-2">
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModalById('hintModal')" class="btn-game bg-amber-500 text-slate-950 font-black px-5 py-2 rounded-xl text-sm">
+          明白，繼續搜證
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       《簡樸房條例》與研究實證背景 Modal
+       ===================================================================== -->
+  <div id="policyInfoModal" class="fixed inset-0 bg-black/80 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4">
+    <div class="bg-slate-900 border-2 border-teal-500 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="bg-slate-800 px-5 py-3.5 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="font-black text-base sm:text-lg text-teal-400">📖 《簡樸房條例》八大標準與無約住戶困局</h3>
+        <button onclick="closeModalById('policyInfoModal')" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+          <div class="font-black text-amber-400 mb-1.5">一、《簡樸房條例》八大最低居住標準</div>
+          <ul class="list-disc list-inside space-y-1 text-xs">
+            <li><strong>最低面積：</strong>內部樓面面積最少 <strong>8 平方米</strong>（約 86 平方呎），遊戲中房間僅 4.5 平方米，嚴重不達標。</li>
+            <li><strong>最低樓底高度：</strong>樓面至天花板淨高度最少 <strong>2.3 米</strong>（橫樑下不少於 2 米）。</li>
+            <li><strong>通風與窗戶：</strong>起居室須設有面向室外街道或非密封天井的可開啟窗戶（杜絕「無窗黑房」）。</li>
+            <li><strong>獨立廁所與供水：</strong>每戶須設獨立圍封廁所，並於廁所外設獨立供水洗滌點（杜絕「廚廁合一」）。</li>
+            <li><strong>消防與獨立水電錶：</strong>須設防火門、獨立火警偵測器，以及獲認可的<strong>獨立水錶與電錶</strong>。</li>
+          </ul>
+        </div>
+        <div class="bg-red-950/50 p-4 rounded-2xl border border-red-800/60">
+          <div class="font-black text-red-300 mb-1.5">二、《劏房支援連線》指出的安置缺口與解謎線索</div>
+          <ul class="list-disc list-inside space-y-1 text-xs text-red-100">
+            <li><strong>近三成「無約在身」：</strong>口頭租約住戶必須靠日常轉帳紀錄、學校通告、覆診紙等佐證居住事實。</li>
+            <li><strong>濫收水電費：</strong>兩電正常每度電約 $1.3–$1.5，舊式分錶房常濫收 $1.8–$2.0/度。</li>
+            <li><strong>改裝暴加起始租金：</strong>條例無設起始租金上限，業主藉改裝名義大幅加租 40% 並威脅迫遷。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="bg-slate-800 px-5 py-3 border-t border-slate-700 flex justify-end">
+        <button onclick="closeModalById('policyInfoModal')" class="btn-game bg-teal-600 text-white font-black px-5 py-2 rounded-xl text-sm">
+          返回密室
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. Web Audio API 密室氛圍音效引擎 (無需外部音檔)
+ * ============================================================================
+ */
+let soundEnabled = true;
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'click') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === 'unlock') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(587.33, now + 0.09);
+      osc.frequency.setValueAtTime(880, now + 0.18);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'knock') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(130, now + 0.22);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) playSound('click');
+}
+
+function showToast(msg, icon = '🔍') {
+  const bar = document.getElementById('toastBar');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  bar.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => bar.classList.add('hidden'), 3200);
+}
+
+/**
+ * ============================================================================
+ * 2. 密室資料庫：6 件關鍵證物、3 件搜證工具、4 大劏房場景與 Boss 題庫
+ * ============================================================================
+ */
+const EVIDENCE_ITEMS = [
+  {
+    id: 'ev_transfer',
+    name: '1. 口頭租約轉帳與手寫收據',
+    short: '轉帳與手寫收據',
+    icon: '🧾',
+    hint: '藏在【睡眠儲物區】碌架床底的密碼鐵盒內（密碼提示：女兒出生月日 0915）。',
+    desc: '過去 36 個月按時轉帳予包租公陳生的銀行紀錄及手寫租金收條，證明你確實在此居住滿三年！'
+  },
+  {
+    id: 'ev_measure',
+    name: '2. 4.5㎡ 不達標房屋紀錄表',
+    short: '房屋面積紀錄表',
+    icon: '📐',
+    hint: '先在【廚廁合一高危角】找到捲尺，再用捲尺量度【睡眠儲物區】的狹窄地板與牆身裂縫。',
+    desc: '實測單位內部面積僅 4.5 平方米（遠低於《簡樸房條例》8 平方米最低標準），且牆身有嚴重滲水剝落。'
+  },
+  {
+    id: 'ev_school',
+    name: '3. 原區學校通告與覆診證明',
+    short: '原區上學覆診證明',
+    icon: '🎒',
+    hint: '點擊【睡眠儲物區】書桌旁的女兒書包進行翻查。',
+    desc: '深水埗區小學學生手冊及明愛醫院覆診預約紙，證明家庭高度依賴原區上學與醫療網絡，急需市區原區安置。'
+  },
+  {
+    id: 'ev_meter',
+    name: '4. 違規分錶讀數與 AR2 單張',
+    short: '分錶讀數與AR2單張',
+    icon: '⚡',
+    hint: '檢查【廚廁合一高危角】天花板違規分錶箱（密碼：將每度電 $1.9 乘以 100 度得出總電費 190）。',
+    desc: '拍下業主未安裝獨立水電錶卻按 $1.9/度濫收電費的證據，並附有估價署 AR2 租務管制投訴指引。'
+  },
+  {
+    id: 'ev_social_worker',
+    name: '5. 社工區域服務隊聯絡卡',
+    short: '社工服務隊聯絡卡',
+    icon: '🤝',
+    hint: '檢查【無窗黑房與防煙門】被木板封死的假窗通風井，尋獲街站派發的社工聯絡卡。',
+    desc: '政府委託社福機構成立的區域服務隊社工直線電話，社工可透過家訪為「無約在身」住戶出具居住事實證明。'
+  },
+  {
+    id: 'ev_eviction_notice',
+    name: '6. 業主強行迫遷與加租 40% 通知',
+    short: '迫遷加租通知書',
+    icon: '📨',
+    hint: '先在【廚廁合一高危角】洗手盆底櫃找到「生鏽鐵撬」，再用它撬開【門外生鏽信箱】。',
+    desc: '包租公聲稱改裝簡樸房並要求新租約暴加 40% 起始租金，否則七日內斷水電迫遷的書面字條！'
+  }
+];
+
+const TOOLS_LIST = [
+  { id: 'tool_tape', name: '鋼捲尺', icon: '📏', desc: '可量度房間實際平方米面積' },
+  { id: 'tool_crowbar', name: '生鏽鐵撬', icon: '🔧', desc: '可撬開門外卡死的舊信箱' },
+  { id: 'tool_camera', name: '手機搜證鏡', icon: '📱', desc: '可拍下違規分錶與滲水證據' }
+];
+
+const ROOMS = [
+  {
+    id: 'bedroom',
+    tabName: '1. 睡眠儲物區',
+    title: '【區域一】狹窄睡眠與儲物區（4.5 平方米）',
+    desc: '上下格碌架床幾乎佔去全屋三分之二空間，天花牆角滲水發霉，女兒只能在摺疊小書桌上做功課。'
+  },
+  {
+    id: 'kitchen_toilet',
+    tabName: '2. 廚廁合一角',
+    title: '【區域二】「廚廁合一」高危角落',
+    desc: '不足 15 平方呎的空間內，電磁爐與電飯煲緊貼無蓋坐廁，抬頭便是雜亂外露的違規分電錶。'
+  },
+  {
+    id: 'black_window',
+    tabName: '3. 無窗黑房大門',
+    title: '【區域三】封死假窗與鐵閘大門',
+    desc: '唯一面向天井的窗戶被木板與冷氣機徹底封死，終日不見陽光；前方就是通往走廊防煙門的鐵閘。'
+  },
+  {
+    id: 'mailbox',
+    tabName: '4. 門外生鏽信箱',
+    title: '【區域四】樓梯轉角生鏽鐵信箱',
+    desc: '昏暗樓梯間掛著一排生鏽信箱，鎖頭已被業主刻意扭曲卡死，裡面似乎塞著一張摺疊字條。'
+  }
+];
+
+const BOSS_STAGES = [
+  {
+    round: 1,
+    dialogue: '「話明口頭租約，你連一張正式租單都無！我話你係非法霸佔就係霸佔，邊有社工同過渡屋會信你住咗三年？」',
+    correctEvidenceId: 'ev_transfer',
+    secondaryEvidenceId: 'ev_social_worker',
+    successTitle: '反駁成功！轉帳紀錄＋社工家訪證明打破「無約困局」！',
+    successText: '你亮出過去 36 個月按時轉帳予陳生的銀行紀錄及手寫收條，並即場致電區域服務隊社工。根據《劏房支援連線》倡議落實的彈性核實機制，社工透過家訪與轉帳佐證即可確立「居住事實」，包租公無法否認你的合法租客身分！'
+  },
+  {
+    round: 2,
+    dialogue: '「就算你住過又點？《簡樸房條例》話要改裝達標，新租約起始租金加 40% 好公道！你唔肯加租就即刻搬，按金一毫子都唔會退！」',
+    correctEvidenceId: 'ev_eviction_notice',
+    secondaryEvidenceId: 'ev_measure',
+    successTitle: '反駁成功！揭發不足 4.5㎡ 違規單位藉改裝變相迫遷！',
+    successText: '你出示實測僅 4.5 平方米的不達標房屋紀錄表及迫遷加租字條！單位原本就違反《簡樸房條例》8 平方米最低面積及滲水安全標準，業主在未獲認證前無權藉改裝之名違法斷水電迫遷，你更可申請專項搬遷支援及透過小額錢債追討被扣按金！'
+  },
+  {
+    round: 3,
+    dialogue: '「想走？你上個月冷氣開咁多，每度電 $1.9 計返成千六蚊電費，唔交清就休想踏出呢道鐵閘半步！」',
+    correctEvidenceId: 'ev_meter',
+    secondaryEvidenceId: 'ev_school',
+    successTitle: '反駁成功！AR2 租務管制與獨立電錶規定徹底擊潰濫收！',
+    successText: '你舉起拍下的天花板違規分錶讀數相片與差餉物業估價署 AR2 單張！根據《業主與租客（綜合）條例》第 IVA 部及《簡樸房條例》，業主無認可獨立電錶卻按高於電力公司單據收費即屬刑事違法，可被罰款！包租公陳生見證據確鑿，只能臉色鐵青退開讓路！'
+  }
+];
+
+/**
+ * ============================================================================
+ * 3. 遊戲狀態管理
+ * ============================================================================
+ */
+let escState = {
+  currentRoom: 'bedroom',
+  stability: 100,
+  evidence: [], // 已收集的 evidence id
+  tools: ['tool_camera'], // 初始自帶手機搜證鏡
+  lightsOff: false,
+  patrolActive: false,
+  patrolCountdown: 8,
+  patrolTimer: null,
+  patrolScheduler: null,
+  bossRound: 0,
+  isGameEnded: false
+};
+
+function startEscapeGame() {
+  playSound('click');
+  clearAllTimers();
+
+  escState = {
+    currentRoom: 'bedroom',
+    stability: 100,
+    evidence: [],
+    tools: ['tool_camera'],
+    lightsOff: false,
+    patrolActive: false,
+    patrolCountdown: 8,
+    patrolTimer: null,
+    patrolScheduler: null,
+    bossRound: 0,
+    isGameEnded: false
+  };
+
+  document.getElementById('introScreen').classList.add('hidden');
+  document.getElementById('bossScreen').classList.add('hidden');
+  document.getElementById('victoryScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+
+  document.getElementById('hudStabilityBox').classList.remove('hidden');
+  document.getElementById('hudEvidenceBox').classList.remove('hidden');
+
+  clearEscapeLog();
+  addEscapeLog('🔦 你打開手機電筒，在深水埗 48 呎無窗劏房內展開搜證。');
+  addEscapeLog('⚠️ 留意：包租公陳生隨時會上樓巡邏拍門！');
+
+  renderAllEscapeUI();
+  scheduleNextLandlordPatrol();
+}
+
+function restartEscapeGame() {
+  startEscapeGame();
+}
+
+function clearAllTimers() {
+  if (escState.patrolTimer) clearInterval(escState.patrolTimer);
+  if (escState.patrolScheduler) clearTimeout(escState.patrolScheduler);
+}
+
+/**
+ * ============================================================================
+ * 4. 場景渲染與 SVG 擬真劏房互動熱點
+ * ============================================================================
+ */
+function renderAllEscapeUI() {
+  // 更新頂部數值
+  const stab = Math.max(0, Math.min(100, escState.stability));
+  document.getElementById('stabilityText').textContent = `${stab}%`;
+  const bar = document.getElementById('stabilityBar');
+  bar.style.width = `${stab}%`;
+  bar.className = `stability-fill h-full ${stab <= 30 ? 'bg-red-500' : stab <= 60 ? 'bg-amber-400' : 'bg-teal-500'}`;
+
+  document.getElementById('evidenceCountText').textContent = escState.evidence.length;
+
+  // 渲染四個場景切換按鈕
+  const tabsBox = document.getElementById('roomTabsContainer');
+  tabsBox.innerHTML = '';
+  ROOMS.forEach(r => {
+    const active = r.id === escState.currentRoom;
+    const btn = document.createElement('button');
+    btn.onclick = () => switchRoom(r.id);
+    btn.className = `py-2.5 px-2 rounded-xl font-black text-xs transition border-2 ${
+      active
+        ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-md'
+        : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+    }`;
+    btn.textContent = r.tabName;
+    tabsBox.appendChild(btn);
+  });
+
+  // 更新當前場景標題與說明
+  const roomObj = ROOMS.find(r => r.id === escState.currentRoom);
+  document.getElementById('currentRoomTitle').textContent = `${roomObj.title}：`;
+  document.getElementById('currentRoomDesc').textContent = roomObj.desc;
+
+  // 渲染場景 SVG 與互動熱點
+  renderCurrentSceneCanvas();
+
+  // 渲染 6 件證物清單
+  const evGrid = document.getElementById('evidenceGrid');
+  evGrid.innerHTML = '';
+  EVIDENCE_ITEMS.forEach(item => {
+    const owned = escState.evidence.includes(item.id);
+    const card = document.createElement('div');
+    card.className = `p-2.5 rounded-xl border text-xs transition ${
+      owned
+        ? 'bg-teal-950/60 border-teal-500/70 text-teal-100'
+        : 'bg-slate-800/60 border-slate-700/80 text-slate-500'
+    }`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base ${owned ? '' : 'grayscale opacity-40'}">${item.icon}</span>
+          <span class="font-bold truncate ${owned ? 'text-white' : 'text-slate-400'}">${item.name}</span>
+        </div>
+        <span class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+          owned ? 'bg-teal-500 text-slate-950' : 'bg-slate-700 text-slate-400'
+        }">
+          ${owned ? '已取得' : '未尋獲'}
+        </span>
+      </div>
+    `;
+    evGrid.appendChild(card);
+  });
+
+  // 渲染隨身工具欄
+  const toolsGrid = document.getElementById('toolsGrid');
+  toolsGrid.innerHTML = '';
+  TOOLS_LIST.forEach(t => {
+    const owned = escState.tools.includes(t.id);
+    const box = document.createElement('div');
+    box.className = `p-2 rounded-xl border text-[11px] ${
+      owned
+        ? 'bg-slate-800 border-amber-400/70 text-amber-300'
+        : 'bg-slate-950 border-slate-800 text-slate-600'
+    }`;
+    box.innerHTML = `
+      <div class="text-lg mb-0.5 ${owned ? '' : 'grayscale opacity-30'}">${t.icon}</div>
+      <div class="font-black truncate">${owned ? t.name : '未尋獲'}</div>
+    `;
+    toolsGrid.appendChild(box);
+  });
+}
+
+function switchRoom(roomId) {
+  if (escState.lightsOff) {
+    showToast('請先重新開燈再切換房間角落！', '💡');
+    return;
+  }
+  playSound('click');
+  escState.currentRoom = roomId;
+  renderAllEscapeUI();
+}
+
+function toggleRoomLights(forceState = null) {
+  playSound('click');
+  escState.lightsOff = forceState !== null ? forceState : !escState.lightsOff;
+  const overlay = document.getElementById('lightsOffOverlay');
+  if (escState.lightsOff) {
+    overlay.classList.remove('hidden');
+    addEscapeLog('💡 你關掉燈光，屏息躲在暗處聆聽門外動靜。');
+  } else {
+    overlay.classList.add('hidden');
+    addEscapeLog('💡 你重新打開燈光繼續檢查。');
+  }
+}
+
+function renderCurrentSceneCanvas() {
+  const container = document.getElementById('sceneCanvasContent');
+  const room = escState.currentRoom;
+
+  if (room === 'bedroom') {
+    const hasTransfer = escState.evidence.includes('ev_transfer');
+    const hasMeasure = escState.evidence.includes('ev_measure');
+    const hasSchool = escState.evidence.includes('ev_school');
+
+    container.innerHTML = `
+      <div class="relative w-full h-[390px] sm:h-[430px] bg-gradient-to-b from-slate-800 via-stone-900 to-stone-950 overflow-hidden">
+        <!-- 擬真 SVG 狹窄碌架床與滲水牆身插畫 -->
+        <svg viewBox="0 0 800 450" class="w-full h-full object-cover opacity-85" preserveAspectRatio="xMidYMid slice">
+          <!-- 牆身與石屎剝落水漬 -->
+          <rect x="0" y="0" width="800" height="360" fill="#292524"/>
+          <path d="M520,20 Q560,90 530,150 T570,220" stroke="#57534e" stroke-width="6" fill="none" opacity="0.6"/>
+          <ellipse cx="550" cy="80" rx="65" ry="38" fill="#44403c" opacity="0.65"/>
+          <text x="515" y="85" fill="#a8a29e" font-size="13" font-weight="bold">牆身嚴重滲水發霉</text>
+          <!-- 地板 -->
+          <rect x="0" y="360" width="800" height="90" fill="#1c1917"/>
+          <!-- 鐵架碌架床 -->
+          <rect x="40" y="65" width="330" height="295" fill="none" stroke="#78716c" stroke-width="8"/>
+          <line x1="40" y1="190" x2="370" y2="190" stroke="#78716c" stroke-width="8"/>
+          <line x1="40" y1="310" x2="370" y2="310" stroke="#78716c" stroke-width="8"/>
+          <!-- 床褥與雜物 -->
+          <rect x="48" y="168" width="314" height="20" rx="4" fill="#991b1b"/>
+          <rect x="48" y="288" width="314" height="20" rx="4" fill="#1e3a8a"/>
+          <!-- 床底鐵盒 -->
+          <rect x="130" y="325" width="90" height="32" rx="4" fill="#475569" stroke="#f59e0b" stroke-width="2"/>
+          <!-- 摺疊小書桌與女兒書包 -->
+          <rect x="460" y="250" width="180" height="12" fill="#92400e"/>
+          <line x1="475" y1="262" x2="475" y2="360" stroke="#78350f" stroke-width="6"/>
+          <line x1="625" y1="262" x2="625" y2="360" stroke="#78350f" stroke-width="6"/>
+          <!-- 牆上生日月曆提示 -->
+          <rect x="420" y="100" width="95" height="75" rx="6" fill="#fef3c7"/>
+          <rect x="420" y="100" width="95" height="22" rx="4" fill="#dc2626"/>
+          <text x="434" y="116" fill="#fff" font-size="11" font-weight="bold">女兒生日月曆</text>
+          <text x="436" y="148" fill="#1e293b" font-size="18" font-weight="900">9月15日</text>
+        </svg>
+
+        <!-- 互動熱點 1：牆上女兒生日月曆（密碼線索） -->
+        <button onclick="inspectCalendarHint()" class="hotspot-btn absolute top-[21%] left-[52%] bg-amber-950/90 border-2 border-amber-400 text-amber-200 px-3 py-1.5 rounded-xl text-xs font-black shadow-lg">
+          📅 牆上家庭月曆
+        </button>
+
+        <!-- 互動熱點 2：碌架床底密碼鐵盒 -->
+        <button onclick="openBedSafePuzzle()" class="hotspot-btn ${hasTransfer ? 'hotspot-done' : ''} absolute bottom-[11%] left-[15%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasTransfer ? '✅ 床底鐵盒（已解鎖）' : '🔐 碌架床底密碼鐵盒'}
+        </button>
+
+        <!-- 互動熱點 3：滲水牆壁與狹窄地板面積 -->
+        <button onclick="inspectRoomMeasurement()" class="hotspot-btn ${hasMeasure ? 'hotspot-done' : ''} absolute top-[18%] right-[12%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasMeasure ? '✅ 已量度 4.5㎡ 面積' : '📐 滲水牆壁與狹窄空間'}
+        </button>
+
+        <!-- 互動熱點 4：摺疊書桌與女兒書包 -->
+        <button onclick="inspectSchoolBag()" class="hotspot-btn ${hasSchool ? 'hotspot-done' : ''} absolute bottom-[26%] right-[16%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasSchool ? '✅ 已取得原區上學證明' : '🎒 女兒的小學書包'}
+        </button>
+      </div>
+    `;
+  } else if (room === 'kitchen_toilet') {
+    const hasMeter = escState.evidence.includes('ev_meter');
+    const hasCrowbar = escState.tools.includes('tool_crowbar');
+    const hasTape = escState.tools.includes('tool_tape');
+
+    container.innerHTML = `
+      <div class="relative w-full h-[390px] sm:h-[430px] bg-gradient-to-b from-slate-800 via-zinc-900 to-zinc-950 overflow-hidden">
+        <!-- 擬真 SVG 廚廁合一與分電錶插畫 -->
+        <svg viewBox="0 0 800 450" class="w-full h-full object-cover opacity-85" preserveAspectRatio="xMidYMid slice">
+          <rect x="0" y="0" width="800" height="360" fill="#1e293b"/>
+          <rect x="0" y="360" width="800" height="90" fill="#0f172a"/>
+          <!-- 天花板分電錶箱 -->
+          <rect x="110" y="45" width="160" height="95" rx="6" fill="#334155" stroke="#f59e0b" stroke-width="3"/>
+          <text x="130" y="80" fill="#fbbf24" font-size="13" font-weight="bold">違規分電錶箱</text>
+          <text x="130" y="108" fill="#f87171" font-size="14" font-weight="900">單價: $1.9 / 度</text>
+          <!-- 白色坐廁緊貼煮食爐檯 -->
+          <rect x="160" y="255" width="75" height="105" rx="14" fill="#e2e8f0"/>
+          <ellipse cx="197" cy="255" rx="38" ry="12" fill="#cbd5e1"/>
+          <!-- 煮食爐灶台（緊貼馬桶！） -->
+          <rect x="242" y="220" width="230" height="140" fill="#475569"/>
+          <rect x="260" y="205" width="90" height="14" rx="3" fill="#0f172a"/>
+          <text x="265" y="198" fill="#fca5a5" font-size="12" font-weight="bold">電磁爐緊貼馬桶（廚廁合一）</text>
+          <!-- 洗手盆與底櫃 -->
+          <rect x="520" y="220" width="180" height="140" fill="#334155" stroke="#64748b" stroke-width="2"/>
+          <rect x="540" y="200" width="140" height="20" rx="4" fill="#cbd5e1"/>
+        </svg>
+
+        <!-- 互動熱點 1：天花板違規分電錶箱 -->
+        <button onclick="openMeterPuzzle()" class="hotspot-btn ${hasMeter ? 'hotspot-done' : ''} absolute top-[14%] left-[12%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasMeter ? '✅ 已拍下分錶濫收證據' : '⚡ 天花板違規分錶箱'}
+        </button>
+
+        <!-- 互動熱點 2：緊貼馬桶的電磁爐與捲尺 -->
+        <button onclick="inspectKitchenToilet()" class="hotspot-btn ${hasTape ? 'hotspot-done' : ''} absolute bottom-[28%] left-[28%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasTape ? '✅ 已取得鋼捲尺' : '🚽 廚廁合一灶台雜物'}
+        </button>
+
+        <!-- 互動熱點 3：洗手盆底櫃 -->
+        <button onclick="inspectSinkCabinet()" class="hotspot-btn ${hasCrowbar ? 'hotspot-done' : ''} absolute bottom-[22%] right-[14%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasCrowbar ? '✅ 已取得生鏽鐵撬' : '🧰 洗手盆底維修櫃'}
+        </button>
+      </div>
+    `;
+  } else if (room === 'black_window') {
+    const hasSocialWorker = escState.evidence.includes('ev_social_worker');
+
+    container.innerHTML = `
+      <div class="relative w-full h-[390px] sm:h-[430px] bg-gradient-to-b from-slate-900 via-slate-950 to-black overflow-hidden">
+        <!-- 擬真 SVG 無窗封死假窗與鐵閘大門 -->
+        <svg viewBox="0 0 800 450" class="w-full h-full object-cover opacity-85" preserveAspectRatio="xMidYMid slice">
+          <rect x="0" y="0" width="800" height="360" fill="#1e293b"/>
+          <rect x="0" y="360" width="800" height="90" fill="#090d16"/>
+          <!-- 被木板釘死的假窗 -->
+          <rect x="120" y="80" width="210" height="170" fill="#0f172a" stroke="#78350f" stroke-width="8"/>
+          <line x1="120" y1="120" x2="330" y2="120" stroke="#92400e" stroke-width="14"/>
+          <line x1="120" y1="165" x2="330" y2="165" stroke="#92400e" stroke-width="14"/>
+          <line x1="120" y1="210" x2="330" y2="210" stroke="#92400e" stroke-width="14"/>
+          <text x="155" y="70" fill="#f87171" font-size="13" font-weight="bold">木板封死天井假窗（無窗黑房）</text>
+          <!-- 鐵閘大門 -->
+          <rect x="470" y="60" width="210" height="300" fill="#334155" stroke="#94a3b8" stroke-width="6"/>
+          <line x1="510" y1="60" x2="510" y2="360" stroke="#94a3b8" stroke-width="4"/>
+          <line x1="550" y1="60" x2="550" y2="360" stroke="#94a3b8" stroke-width="4"/>
+          <line x1="590" y1="60" x2="590" y2="360" stroke="#94a3b8" stroke-width="4"/>
+          <line x1="630" y1="60" x2="630" y2="360" stroke="#94a3b8" stroke-width="4"/>
+          <text x="515" y="48" fill="#fbbf24" font-size="14" font-weight="900">鐵閘大門（包租公守候）</text>
+        </svg>
+
+        <!-- 互動熱點 1：封死假窗縫隙 -->
+        <button onclick="inspectFakeWindow()" class="hotspot-btn ${hasSocialWorker ? 'hotspot-done' : ''} absolute top-[32%] left-[15%] bg-slate-900/95 border-2 border-amber-400 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
+          ${hasSocialWorker ? '✅ 已取得社工聯絡卡' : '🪟 被木板封死的假窗縫隙'}
+        </button>
+
+        <!-- 互動熱點 2：鐵閘大門（觸發最終 Boss 對決） -->
+        <button onclick="triggerBossDoorCheck()" class="hotspot-btn absolute top-[42%] right-[14%] bg-red-900/95 border-2 border-red-400 text-white px-3.5 py-2.5 rounded-xl text-xs font-black shadow-lg">
+          🚪 鐵閘大門（${escState.evidence.length}/6 證物）
+        </button>
+      </div>
+    `;
+  } else if (room === 'mailbox') {
+    const hasEviction = escState.evidence.includes('ev_eviction_notice');
+
+    container.innerHTML = `
+      <div class="relative w-full h-[390px] sm:h-[430px] bg-gradient-to-b from-stone-800 via-stone-900 to-black overflow-hidden">
+        <!-- 擬真 SVG 走廊生鏽信箱 -->
+        <svg viewBox="0 0 800 450" class="w-full h-full object-cover opacity-85" preserveAspectRatio="xMidYMid slice">
+          <rect x="0" y="0" width="800" height="450" fill="#1c1917"/>
+          <!-- 唐樓斑駁水磨石牆 -->
+          <rect x="180" y="60" width="440" height="290" rx="10" fill="#44403c" stroke="#78716c" stroke-width="5"/>
+          <rect x="210" y="90" width="180" height="110" fill="#292524" stroke="#a8a29e" stroke-width="2"/>
+          <rect x="410" y="90" width="180" height="110" fill="#292524" stroke="#ef4444" stroke-width="3"/>
+          <text x="445" y="135" fill="#fca5a5" font-size="14" font-weight="900">3B 室生鏽鐵信箱</text>
+          <text x="445" y="160" fill="#fde047" font-size="12">（鎖頭被惡意扭曲卡死）</text>
+          <rect x="210" y="215" width="180" height="110" fill="#292524" stroke="#a8a29e" stroke-width="2"/>
+          <rect x="410" y="215" width="180" height="110" fill="#292524" stroke="#a8a29e" stroke-width="2"/>
+        </svg>
+
+        <!-- 互動熱點：生鏽鐵信箱 -->
+        <button onclick="inspectRustyMailbox()" class="hotspot-btn ${hasEviction ? 'hotspot-done' : ''} absolute top-[32%] right-[24%] bg-slate-900/95 border-2 border-amber-400 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-lg">
+          ${hasEviction ? '✅ 已取得迫遷加租通知書' : '📮 撬開 3B 室生鏽鐵信箱'}
+        </button>
+      </div>
+    `;
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. 各場景解謎與證物收集互動邏輯
+ * ============================================================================
+ */
+function inspectCalendarHint() {
+  playSound('click');
+  openPuzzleModal({
+    icon: '📅',
+    tag: '線索觀察',
+    title: '牆上的舊家庭月曆',
+    desc: '月曆上用紅筆圈著「9 月 15 日 — 女兒生日」，旁邊寫著：「無論點辛苦，都要保住阿女喺深水埗原區讀書，唔可以俾包租公趕走我哋。」',
+    policy: '《劏房支援連線》研究指出，許多單親及在職家庭寧願忍受狹小市區劏房，是為了維持子女原區上學及社區照顧網絡。'
+  });
+}
+
+function openBedSafePuzzle() {
+  if (escState.evidence.includes('ev_transfer')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '🧾',
+      tag: '已取得證物',
+      title: '口頭租約轉帳與手寫收據',
+      desc: '你已從床底鐵盒取出過去 36 個月的銀行轉帳紀錄及手寫租金收據。',
+      policy: '近三成劏房戶因「無約在身」面臨申請安置舉證難關，保存轉帳紀錄與手寫收條是證明居住事實的重要佐證。'
+    });
+    return;
+  }
+
+  playSound('click');
+  openPuzzleModal({
+    icon: '🔐',
+    tag: '密碼鎖謎題',
+    title: '碌架床底的舊鐵盒（4 位數密碼鎖）',
+    desc: '你平時習慣把每月的銀行轉帳單據和包租公手寫收條鎖在這個鐵盒裡，密碼設為女兒的生日月日（4 位數字）。',
+    codeHint: '💡 密碼提示：看看牆上家庭月曆紅筆圈著的女兒生日（格式：MMDD，例如 1月1日為 0101）',
+    correctCode: '0915',
+    onSuccess: () => {
+      unlockEvidence('ev_transfer');
+      openPuzzleModal({
+        icon: '🧾',
+        tag: '尋獲關鍵證物 #1',
+        title: '口頭租約轉帳與手寫收據',
+        desc: '鐵盒應聲彈開！裡面整齊疊著 36 個月轉帳予包租公陳生的過數紙與手寫收條，足以證明你已在此居住滿三年！',
+        policy: '民間倡議促請政府設立彈性核實機制，容許以銀行轉帳紀錄、手寫收據及社工家訪評估證明居住事實。'
+      });
+    }
+  });
+}
+
+function inspectRoomMeasurement() {
+  if (escState.evidence.includes('ev_measure')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '📐',
+      tag: '已取得證物',
+      title: '4.5㎡ 不達標房屋紀錄表',
+      desc: '你已用鋼捲尺量度並拍下單位僅 4.5 平方米及牆身嚴重滲水剝落的紀錄。',
+      policy: '《簡樸房條例》規定內部樓面面積最少 8 平方米（約 86 呎）且樓宇結構須安全無滲水。'
+    });
+    return;
+  }
+
+  if (!escState.tools.includes('tool_tape')) {
+    playSound('error');
+    openPuzzleModal({
+      icon: '⚠️',
+      tag: '缺少工具',
+      title: '需要量度工具',
+      desc: '單靠肉眼難以準確記錄房間面積與牆身滲水尺寸。你記得之前把一把「鋼捲尺」放在【廚廁合一角】的灶台雜物籃裡！',
+      policy: '前線社工落區家訪時，常協助街坊實地量度單位面積與走廊闊度，建立客觀不適切居所實證。'
+    });
+    return;
+  }
+
+  unlockEvidence('ev_measure');
+  openPuzzleModal({
+    icon: '📐',
+    tag: '尋獲關鍵證物 #2',
+    title: '4.5㎡ 不達標房屋紀錄表',
+    desc: '你拉開鋼捲尺實地量度並用手機拍照存證：全屋內部面積僅 4.5 平方米（約 48 平方呎），牆身石屎剝落滲水，完全不符合《簡樸房條例》最低標準！',
+    policy: '《劏房支援連線》調查顯示逾三成半受訪劏房戶現居不達標，其中以「面積少於 8 平方米」最為普遍。'
+  });
+}
+
+function inspectSchoolBag() {
+  if (escState.evidence.includes('ev_school')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '🎒',
+      tag: '已取得證物',
+      title: '原區學校通告與覆診證明',
+      desc: '你已備妥女兒的深水埗小學學生手冊及公立醫院覆診預約紙。',
+      policy: '基層家庭高度依賴原區學校與醫療支援網，這正是民間倡議「政府市區買位安置」的核心原因。'
+    });
+    return;
+  }
+
+  unlockEvidence('ev_school');
+  openPuzzleModal({
+    icon: '🎒',
+    tag: '尋獲關鍵證物 #3',
+    title: '原區學校通告與覆診證明',
+    desc: '你從書包內取出印有深水埗區地址的學校通告、學生手冊及覆診預約單——這不僅能佐證原區居住事實，更能向社工說明「原區安置」的迫切需要！',
+    policy: '若過渡性房屋全數位於偏遠新界，基層家長每日需耗費數小時跨區接送子女上學，承受沉重交通費與時間壓力。'
+  });
+}
+
+function inspectKitchenToilet() {
+  if (escState.tools.includes('tool_tape')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '🚽',
+      tag: '高危環境',
+      title: '緊貼坐廁的電磁爐（「廚廁合一」）',
+      desc: '煮食爐距離坐廁不足 30 厘米，且廁所外沒有獨立洗滌供水點，每次煮飯都令人提心吊膽。',
+      policy: '《簡樸房條例》強制要求每戶須設獨立圍封廁所，並於廁所外設獨立供水洗滌點，徹底告別「廚廁合一」。'
+    });
+    return;
+  }
+
+  playSound('unlock');
+  escState.tools.push('tool_tape');
+  addEscapeLog('📏 你在灶台雜物籃內找到了「鋼捲尺」！');
+  renderAllEscapeUI();
+  openPuzzleModal({
+    icon: '📏',
+    tag: '尋獲搜證工具',
+    title: '獲得「鋼捲尺」',
+    desc: '你在電磁爐旁的雜物籃裡找到了平日量度傢俬尺寸的「鋼捲尺」！現在可以回到【1. 睡眠儲物區】量度房間實際面積了。',
+    policy: '《簡樸房條例》規定內部樓面面積最少 8 平方米，樓底淨高度最少 2.3 米。'
+  });
+}
+
+function inspectSinkCabinet() {
+  if (escState.tools.includes('tool_crowbar')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '🧰',
+      tag: '工具已取得',
+      title: '洗手盆底維修櫃',
+      desc: '櫃內只剩下幾支舊水管膠布，你已取走「生鏽鐵撬」。',
+      policy: '許多劏房喉管殘舊滲水，業主卻推卸維修責任，租客往往要自行備存簡單工具應急。'
+    });
+    return;
+  }
+
+  playSound('unlock');
+  escState.tools.push('tool_crowbar');
+  addEscapeLog('🔧 你在洗手盆底櫃內找到了一支「生鏽鐵撬」！');
+  renderAllEscapeUI();
+  openPuzzleModal({
+    icon: '🔧',
+    tag: '尋獲搜證工具',
+    title: '獲得「生鏽鐵撬」',
+    desc: '你在洗手盆底櫃深處摸到一支堅固的「生鏽鐵撬」！可用來撬開【4. 門外生鏽信箱】被業主扭曲卡死的信箱門。',
+    policy: '面對業主惡意封鎖信箱或阻撓收信，保留書面迫遷與加租通知書對日後法律及租務申訴至關重要。'
+  });
+}
+
+function openMeterPuzzle() {
+  if (escState.evidence.includes('ev_meter')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '⚡',
+      tag: '已取得證物',
+      title: '違規分錶讀數與 AR2 單張',
+      desc: '你已拍下分電錶讀數並收好估價署 AR2 租務管制單張。',
+      policy: '《簡樸房條例》規定須安裝水務署及電力公司認可的獨立水電錶，杜絕業主濫收水電費。'
+    });
+    return;
+  }
+
+  playSound('click');
+  openPuzzleModal({
+    icon: '⚡',
+    tag: '水電濫收計算謎題',
+    title: '天花板違規分電錶箱（3 位數安全扣）',
+    desc: '錶箱貼著包租公手寫字條：「每度電 $1.9，本月用咗 100 度，自己計清楚總數幾多錢！」輸入正確總電費數字即可打開錶箱蓋拍照取證。',
+    codeHint: '💡 計算提示：$1.9 × 100 度 = ？（輸入 3 位數字）',
+    correctCode: '190',
+    onSuccess: () => {
+      unlockEvidence('ev_meter');
+      openPuzzleModal({
+        icon: '⚡',
+        tag: '尋獲關鍵證物 #4',
+        title: '違規分錶讀數與 AR2 單張',
+        desc: '錶箱蓋打開！你用手機拍下無認可獨立電錶卻按 $1.9/度濫收電費的鐵證，並在錶箱角落發現一份「差餉物業估價署 AR2 租務管制投訴指引」！',
+        policy: '《業主與租客（綜合）條例》第 IVA 部禁止業主按高於水務署及電力公司單據收費，濫收水電費屬刑事罪行。'
+      });
+    }
+  });
+}
+
+function inspectFakeWindow() {
+  if (escState.evidence.includes('ev_social_worker')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '🤝',
+      tag: '已取得證物',
+      title: '社工區域服務隊聯絡卡',
+      desc: '你已妥善收好深水埗區區域服務隊社工直線聯絡卡。',
+      policy: '區域服務隊能主動接觸受條例影響住戶，提供情緒支援及轉介過渡性房屋。'
+    });
+    return;
+  }
+
+  unlockEvidence('ev_social_worker');
+  openPuzzleModal({
+    icon: '🤝',
+    tag: '尋獲關鍵證物 #5',
+    title: '社工區域服務隊聯絡卡',
+    desc: '你在封死假窗的木板縫隙中，發現一張上星期街站社工塞進來的「區域服務隊聯絡卡」！上面寫著：「無約在身唔使驚，社工家訪可協助核實居住事實！」',
+    policy: '《劏房支援連線》強烈倡議容許社工／NGO 證明居住事實，打破「無書面租約無法申請安置」的制度壁壘。'
+  });
+}
+
+function inspectRustyMailbox() {
+  if (escState.evidence.includes('ev_eviction_notice')) {
+    playSound('click');
+    openPuzzleModal({
+      icon: '📨',
+      tag: '已取得證物',
+      title: '業主強行迫遷與加租 40% 通知書',
+      desc: '你已收妥這張證明業主藉改裝簡樸房名義暴加租金並威脅斷水電的字條。',
+      policy: '現行條例缺乏「起始租金」上限，業主改裝後大幅加租 20%–40% 的現象引起社會高度關注。'
+    });
+    return;
+  }
+
+  if (!escState.tools.includes('tool_crowbar')) {
+    playSound('error');
+    openPuzzleModal({
+      icon: '🔒',
+      tag: '信箱鎖頭卡死',
+      title: '3B 室生鏽鐵信箱打不開',
+      desc: '信箱鐵門被包租公用鉗子扭曲卡死，徒手完全拉不開！你需要找一件堅硬的金屬工具（例如【廚廁合一角】洗手盆底櫃內的鐵撬）來撬開它。',
+      policy: '部分無良業主會透過破壞信箱、截留政府信件或騷擾手段迫使租客自行遷出。'
+    });
+    return;
+  }
+
+  unlockEvidence('ev_eviction_notice');
+  openPuzzleModal({
+    icon: '📨',
+    tag: '尋獲關鍵證物 #6',
+    title: '業主強行迫遷與加租 40% 通知書',
+    desc: '你用生鏽鐵撬「咔嚓」一聲撬開信箱門，取出一張包租公親筆字條：「下星期五前唔簽加租 40% 新約就即刻收樓斷水電！」這成為反駁業主無理迫遷的鐵證！',
+    policy: '民間倡議促請政府設立「起始租金」上限、「先安置、後執法」機制及實報實銷搬遷津貼，遏止改裝迫遷潮。'
+  });
+}
+
+function unlockEvidence(evId) {
+  if (!escState.evidence.includes(evId)) {
+    playSound('unlock');
+    escState.evidence.push(evId);
+    const evObj = EVIDENCE_ITEMS.find(e => e.id === evId);
+    addEscapeLog(`✅ 尋獲證物（${escState.evidence.length}/6）：<strong>${evObj.name}</strong>`);
+    renderAllEscapeUI();
+
+    if (escState.evidence.length === 6) {
+      showToast('🎉 已集齊全部 6 件關鍵證物！快前往【3. 無窗黑房大門】突圍！', '🚪');
+    }
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. 業主 NPC「包租公陳生」不定時巡邏拍門緊張機制
+ * ============================================================================
+ */
+function scheduleNextLandlordPatrol() {
+  if (escState.isGameEnded) return;
+  // 每隔 24 ~ 34 秒觸發一次巡邏拍門
+  const delay = 24000 + Math.floor(Math.random() * 10000);
+  escState.patrolScheduler = setTimeout(() => {
+    triggerLandlordPatrol();
+  }, delay);
+}
+
+function triggerLandlordPatrol() {
+  if (escState.isGameEnded || escState.patrolActive) return;
+  // 若正在瀏覽謎題視窗，先自動關閉以免遮擋警報
+  closePuzzleModal();
+
+  escState.patrolActive = true;
+  escState.patrolCountdown = 8;
+
+  const viewport = document.getElementById('sceneViewport');
+  const overlay = document.getElementById('landlordPatrolOverlay');
+  viewport.classList.add('screen-knocking');
+  overlay.classList.remove('hidden');
+
+  document.getElementById('patrolCountdown').textContent = escState.patrolCountdown;
+  playSound('knock');
+  setTimeout(() => playSound('knock'), 220);
+  addEscapeLog('🚨 <strong>警報！包租公陳生正在門外大力拍門巡邏！</strong>');
+
+  escState.patrolTimer = setInterval(() => {
+    escState.patrolCountdown -= 1;
+    document.getElementById('patrolCountdown').textContent = Math.max(0, escState.patrolCountdown);
+    if (escState.patrolCountdown % 2 === 0 && escState.patrolCountdown > 0) {
+      playSound('knock');
+    }
+
+    if (escState.patrolCountdown <= 0) {
+      clearInterval(escState.patrolTimer);
+      resolvePatrolTimeout();
+    }
+  }, 1000);
+}
+
+function handlePatrolChoice(choice) {
+  if (!escState.patrolActive) return;
+  clearInterval(escState.patrolTimer);
+  escState.patrolActive = false;
+
+  const viewport = document.getElementById('sceneViewport');
+  const overlay = document.getElementById('landlordPatrolOverlay');
+  viewport.classList.remove('screen-knocking');
+  overlay.classList.add('hidden');
+
+  if (choice === 'hide') {
+    playSound('click');
+    toggleRoomLights(true);
+    showToast('成功熄燈躲過包租公巡邏！心理安定度無損！', '🤫');
+    addEscapeLog('🤫 你及時熄燈屏息躲藏，包租公拍門無果後罵罵咧咧離開。');
+  } else {
+    playSound('click');
+    escState.stability = Math.max(10, escState.stability - 8);
+    showToast('隔閘冷靜錄音應對，包租公忌憚社工介入暫時退去（心理安定度 -8%）', '📱');
+    addEscapeLog('📱 你隔著鐵閘冷靜錄音並表明正聯絡社工，包租公暫時離開（安定度 -8%）。');
+    renderAllEscapeUI();
+  }
+
+  scheduleNextLandlordPatrol();
+}
+
+function resolvePatrolTimeout() {
+  escState.patrolActive = false;
+  const viewport = document.getElementById('sceneViewport');
+  const overlay = document.getElementById('landlordPatrolOverlay');
+  viewport.classList.remove('screen-knocking');
+  overlay.classList.add('hidden');
+
+  playSound('error');
+  escState.stability = Math.max(10, escState.stability - 18);
+  showToast('未能及時應對！遭包租公隔門辱罵威嚇（心理安定度 -18%）', '😤');
+  addEscapeLog('💢 你反應不及，遭包租公隔閘大聲恐嚇收樓（心理安定度 -18%）。');
+  renderAllEscapeUI();
+  scheduleNextLandlordPatrol();
+}
+
+/**
+ * ============================================================================
+ * 7. 最終 Big Boss 對決：鐵閘前的三回合證據交鋒
+ * ============================================================================
+ */
+function triggerBossDoorCheck() {
+  playSound('click');
+  if (escState.evidence.length < 6) {
+    const missing = EVIDENCE_ITEMS.filter(e => !escState.evidence.includes(e.id));
+    openPuzzleModal({
+      icon: '🚪',
+      tag: `證物未齊 (${escState.evidence.length}/6)`,
+      title: '鐵閘外包租公陳生正在守候！',
+      desc: `包租公就站在樓梯口！如果你現在空手開門，他會立即以「無約在身、欠交天價電費」為由強行扣押行李及按金。你還缺少 ${missing.length} 件關鍵證物：`,
+      policy: `尚欠證物：${missing.map(m => m.short).join('、')}。可點擊右上角「💡 社工錦囊提示」查看線索！`
+    });
+    return;
+  }
+
+  // 集齊 6 件證物，進入最終 Big Boss 對決！
+  clearAllTimers();
+  escState.bossRound = 0;
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('bossScreen').classList.remove('hidden');
+  playSound('knock');
+  renderBossRound();
+}
+
+function renderBossRound() {
+  const stage = BOSS_STAGES[escState.bossRound];
+  document.getElementById('bossRoundBadge').textContent = stage.round;
+  document.getElementById('bossDialogueText').textContent = stage.dialogue;
+
+  const fbPanel = document.getElementById('bossFeedbackPanel');
+  fbPanel.classList.add('hidden');
+  fbPanel.innerHTML = '';
+
+  const choicesBox = document.getElementById('bossChoicesContainer');
+  choicesBox.innerHTML = '';
+
+  EVIDENCE_ITEMS.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-game text-left p-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-teal-400 transition flex items-center gap-3';
+    btn.innerHTML = `
+      <span class="text-2xl shrink-0">${item.icon}</span>
+      <div>
+        <div class="font-black text-xs sm:text-sm text-white">${item.name}</div>
+        <div class="text-[11px] text-slate-400 line-clamp-1">${item.desc}</div>
+      </div>
+    `;
+    btn.onclick = () => handleBossEvidenceChoice(item.id);
+    choicesBox.appendChild(btn);
+  });
+}
+
+function handleBossEvidenceChoice(selectedId) {
+  const stage = BOSS_STAGES[escState.bossRound];
+  const isCorrect = selectedId === stage.correctEvidenceId || selectedId === stage.secondaryEvidenceId;
+
+  const fbPanel = document.getElementById('bossFeedbackPanel');
+  fbPanel.classList.remove('hidden');
+
+  if (!isCorrect) {
+    playSound('error');
+    escState.stability = Math.max(10, escState.stability - 12);
+    renderAllEscapeUI();
+    fbPanel.className = 'bg-red-950/70 border border-red-500 rounded-2xl p-4 text-xs sm:text-sm text-red-100 leading-relaxed';
+    fbPanel.innerHTML = `
+      <div class="font-black text-red-300 mb-1">❌ 包租公冷笑：「呢樣嘢答唔到我講緊嘅問題！」（心理安定度 -12%）</div>
+      <p>請仔細聆聽包租公這回合的刁難重點，從上方重新點選最直接對應的證物反駁！</p>
+    `;
+    return;
+  }
+
+  // 答對反駁！
+  playSound('unlock');
+  const allBtns = document.getElementById('bossChoicesContainer').querySelectorAll('button');
+  allBtns.forEach(b => b.disabled = true);
+
+  fbPanel.className = 'bg-teal-950/80 border-2 border-teal-400 rounded-2xl p-4 text-xs sm:text-sm text-teal-100 leading-relaxed';
+  const isLastRound = escState.bossRound >= BOSS_STAGES.length - 1;
+
+  fbPanel.innerHTML = `
+    <div class="font-black text-teal-300 text-sm sm:text-base mb-1">✅ ${stage.successTitle}</div>
+    <p class="mb-3">${stage.successText}</p>
+    <div class="flex justify-end">
+      <button onclick="${isLastRound ? 'completeEscapeVictory()' : 'nextBossRound()'}" class="btn-game bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+        ${isLastRound ? '🎉 推開鐵閘，帶著女兒前往社工支援站！' : '➡️ 繼續應對包租公下一波刁難'}
+      </button>
+    </div>
+  `;
+}
+
+function nextBossRound() {
+  playSound('click');
+  escState.bossRound += 1;
+  renderBossRound();
+}
+
+function completeEscapeVictory() {
+  playSound('unlock');
+  escState.isGameEnded = true;
+  clearAllTimers();
+
+  document.getElementById('bossScreen').classList.add('hidden');
+  document.getElementById('victoryScreen').classList.remove('hidden');
+
+  const stab = escState.stability;
+  document.getElementById('finalStabilityVal').textContent = `${stab}%`;
+  let rank = 'S 級維權先鋒';
+  if (stab < 50) rank = 'B 級堅毅街坊';
+  else if (stab < 80) rank = 'A 級冷靜搜證者';
+  document.getElementById('finalRankVal').textContent = rank;
+}
+
+/**
+ * ============================================================================
+ * 8. 通用謎題視窗、錦囊提示與倡議報告複製
+ * ============================================================================
+ */
+function openPuzzleModal({ icon, tag, title, desc, codeHint, correctCode, onSuccess, policy }) {
+  const modal = document.getElementById('puzzleModal');
+  document.getElementById('pModalIcon').textContent = icon || '🔍';
+  document.getElementById('pModalTag').textContent = tag || '現場搜證';
+  document.getElementById('pModalTitle').textContent = title || '';
+  document.getElementById('pModalDesc').textContent = desc || '';
+  document.getElementById('pModalPolicyText').textContent = policy || '';
+
+  const codeBox = document.getElementById('pModalCodeBox');
+  const codeErr = document.getElementById('pModalCodeError');
+  const codeInput = document.getElementById('pModalCodeInput');
+  codeErr.classList.add('hidden');
+  codeInput.value = '';
+
+  if (correctCode) {
+    codeBox.classList.remove('hidden');
+    document.getElementById('pModalCodeHint').textContent = codeHint || '';
+    const submitBtn = document.getElementById('pModalCodeSubmitBtn');
+    submitBtn.onclick = () => {
+      const val = codeInput.value.trim();
+      if (val === correctCode) {
+        if (onSuccess) onSuccess();
+      } else {
+        playSound('error');
+        codeErr.classList.remove('hidden');
+        codeErr.textContent = '❌ 密碼錯誤！請再仔細查看提示或周邊線索。';
+      }
+    };
+  } else {
+    codeBox.classList.add('hidden');
+  }
+
+  const actionsBox = document.getElementById('pModalActions');
+  actionsBox.innerHTML = '';
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'btn-game bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm';
+  closeBtn.textContent = '收起視窗';
+  closeBtn.onclick = closePuzzleModal;
+  actionsBox.appendChild(closeBtn);
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closePuzzleModal() {
+  const modal = document.getElementById('puzzleModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function openHintModal() {
+  playSound('click');
+  const missing = EVIDENCE_ITEMS.filter(e => !escState.evidence.includes(e.id));
+  const box = document.getElementById('hintContentBox');
+
+  if (missing.length === 0) {
+    box.innerHTML = `<p class="font-bold text-teal-300">🎉 你已集齊全部 6 件關鍵證物！請立即切換至【3. 無窗黑房大門】並點擊「🚪 鐵閘大門」與包租公陳生展開最終交涉！</p>`;
+  } else {
+    box.innerHTML = `<p class="font-bold text-amber-300 mb-1">你目前尚欠 ${missing.length} 件證物，社工為你整理了搜證路線：</p>` +
+      missing.map(m => `<div class="border-t border-slate-700 pt-1.5 mt-1.5"><strong>${m.name}：</strong>${m.hint}</div>`).join('');
+  }
+
+  const modal = document.getElementById('hintModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function openPolicyInfoModal() {
+  playSound('click');
+  const modal = document.getElementById('policyInfoModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeModalById(id) {
+  const modal = document.getElementById(id);
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function addEscapeLog(htmlText) {
+  const box = document.getElementById('escapeLogBox');
+  const div = document.createElement('div');
+  div.innerHTML = htmlText;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearEscapeLog() {
+  document.getElementById('escapeLogBox').innerHTML = '';
+}
+
+function copyCaseAdvocacyReport() {
+  playSound('unlock');
+  const reportText = `🔦【《劏房逃脫戰：逃出黑房與無約困局》個案實錄與社工政策倡議】
+我們剛完成了香港劏房實境密室逃脫體驗，剩餘心理安定度：${escState.stability}%，成功集齊 6 項居住事實與維權證物！
+
+【劏房戶面臨的四大現實困局（密室實證）】
+1. 居住環境嚴重不達標：單位內部面積僅 4.5 平方米（低於《簡樸房條例》8 平方米最低標準）、「廚廁合一」、無窗黑房及牆身滲水剝落；
+2. 近三成「無約在身」舉證難關：業主只收現金拒簽正式租約，住戶需靠 36 個月銀行轉帳紀錄、手寫收據及學校覆診證明佐證居住事實；
+3. 違規分錶濫收水電費：未安裝認可獨立水電錶卻按每度電 $1.9 濫收，違反《租務管制條例》；
+4. 藉改裝名義暴加起始租金與迫遷：業主威脅新租約加租 40% 並限期斷水電收樓。
+
+【我們促請政府落實的民間核心倡議】
+✅ 確立「先安置、後執法」法定原則，確保受影響住戶獲妥善安置前不得強行清場；
+✅ 全面接納社工家訪評估、轉帳及社區紀錄作為「無約在身」住戶的居住事實證明；
+✅ 設立「起始租金」上限及實報實銷搬遷按金津貼，遏止改裝成本轉嫁基層；
+✅ 推行政府市區「買位」及增設過渡屋丙類名額，維持學童原區上學與醫療照顧網絡。`;
+
+  const area = document.createElement('textarea');
+  area.value = reportText;
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  document.body.removeChild(area);
+  showToast('已複製《劏房個案與倡議實錄》，可直接用於小組報告或意見書！', '📋');
+}
+</script>
+</body>
+</html>
